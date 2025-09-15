@@ -1,0 +1,187 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weatherly App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body id="body" class="bg-gradient-to-br from-blue-400 via-indigo-500 to-purple-600 text-white font-sans transition-colors duration-700">
+
+  <!-- Landing Page -->
+  <section id="landing" class="relative flex flex-col items-center justify-center h-screen text-center overflow-hidden">
+    <!-- Sun -->
+    <div class="absolute top-10 right-20 w-32 h-32 bg-yellow-300 rounded-full animate-pulse shadow-lg"></div>
+    
+    <!-- Clouds -->
+    <div class="absolute top-20 left-0 w-40 h-20 bg-white/70 rounded-full blur-lg animate-cloud"></div>
+    <div class="absolute top-40 left-32 w-56 h-24 bg-white/60 rounded-full blur-md animate-cloud-delayed"></div>
+    <div class="absolute top-60 right-10 w-48 h-20 bg-white/70 rounded-full blur-md animate-cloud-slow"></div>
+
+    <!-- Content -->
+    <h1 class="text-6xl font-extrabold mb-4 relative z-10 animate-fade-in">🌤️ Weatherly</h1>
+    <p class="text-lg mb-6 max-w-md relative z-10 animate-fade-in">Check real-time weather updates and forecasts in a clean, modern interface.</p>
+    <button onclick="showApp()" 
+      class="px-6 py-3 bg-yellow-400 text-black font-semibold rounded-2xl shadow-lg hover:bg-yellow-500 hover:scale-105 transition transform relative z-10 animate-bounce">
+      Get Started
+    </button>
+  </section>
+
+  <!-- Weather App Section -->
+  <section id="app" class="hidden flex flex-col items-center justify-start min-h-screen p-6">
+    <!-- Top bar -->
+    <div class="flex w-full justify-between items-center mb-6 max-w-2xl">
+      <h2 class="text-3xl font-bold">🌍 Weather Dashboard</h2>
+      <!-- Dark/Light toggle button -->
+      <button id="toggleTheme" onclick="toggleTheme()" 
+        class="px-3 py-2 bg-white/20 rounded-xl shadow-md hover:bg-white/30 transition">
+        🌙
+      </button>
+    </div>
+
+    <!-- Search -->
+    <div class="flex mb-6 space-x-2 animate-fade-in">
+      <input type="text" id="cityInput" placeholder="Enter city..." class="px-4 py-2 rounded-lg text-black shadow-md">
+      <button onclick="getWeather()" class="px-4 py-2 bg-yellow-400 text-black rounded-lg hover:bg-yellow-500 shadow-lg transition hover:scale-105">Search</button>
+    </div>
+
+    <!-- Current Weather -->
+    <div id="weatherCard" class="bg-white/20 backdrop-blur-lg rounded-2xl p-6 text-center shadow-lg w-80 mb-6 opacity-0 transform translate-y-5 transition-all duration-700">
+      <h3 id="city" class="text-xl font-bold">--</h3>
+      <p id="temperature" class="text-5xl font-bold">--°C</p>
+      <p id="condition" class="text-lg">--</p>
+      <img id="icon" src="" alt="Weather Icon" class="mx-auto w-20">
+    </div>
+
+    <!-- Forecast -->
+    <div id="forecast" class="grid grid-cols-4 gap-4 w-full max-w-2xl"></div>
+  </section>
+
+  <!-- Animations -->
+  <style>
+    @keyframes cloudMove {
+      0% { transform: translateX(-200px); }
+      100% { transform: translateX(120vw); }
+    }
+    .animate-cloud { animation: cloudMove 25s linear infinite; }
+    .animate-cloud-delayed { animation: cloudMove 35s linear infinite; }
+    .animate-cloud-slow { animation: cloudMove 45s linear infinite; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 1s ease-in-out forwards; }
+
+    /* Dark mode */
+    .dark-mode {
+      background: linear-gradient(to bottom right, #0f172a, #1e293b);
+      color: #f8fafc;
+    }
+    .dark-card {
+      background-color: rgba(30, 41, 59, 0.7);
+    }
+
+    /* Forecast hover */
+    .forecast-card {
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .forecast-card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+  </style>
+
+  <!-- Script -->
+  <script>
+    const API_KEY = "e89dbdeb6173ccf200dd1c5140161f68"; // 🔑 अपनी असली key डालें
+    let dark = false;
+
+    function showApp() {
+      document.getElementById("landing").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      getWeather();
+    }
+
+    // 🌗 Theme toggle
+    function toggleTheme() {
+      const body = document.getElementById("body");
+      const weatherCard = document.getElementById("weatherCard");
+      const toggleBtn = document.getElementById("toggleTheme");
+
+      dark = !dark;
+      if (dark) {
+        body.classList.add("dark-mode");
+        weatherCard.classList.add("dark-card");
+        toggleBtn.innerText = "☀️";
+      } else {
+        body.classList.remove("dark-mode");
+        weatherCard.classList.remove("dark-card");
+        toggleBtn.innerText = "🌙";
+      }
+    }
+
+    // Count up effect for temperature
+    function animateTemperature(element, targetTemp) {
+      let current = 0;
+      const step = targetTemp > 0 ? 1 : -1;
+      const interval = setInterval(() => {
+        current += step;
+        element.innerText = `${current}°C`;
+        if (current === targetTemp) clearInterval(interval);
+      }, 30);
+    }
+
+    async function getWeather() {
+      const city = document.getElementById("cityInput").value || "Delhi";
+
+      try {
+        // Current weather
+        const currentRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`);
+        const current = await currentRes.json();
+
+        if (current.cod !== 200) {
+          alert("City not found!");
+          return;
+        }
+
+        // Update current weather UI
+        document.getElementById("city").innerText = current.name;
+        animateTemperature(document.getElementById("temperature"), Math.round(current.main.temp));
+        document.getElementById("condition").innerText = current.weather[0].description;
+        document.getElementById("icon").src = `https://openweathermap.org/img/wn/${current.weather[0].icon}@2x.png`;
+
+        // Fade in effect
+        const weatherCard = document.getElementById("weatherCard");
+        weatherCard.classList.remove("opacity-0", "translate-y-5");
+
+        // Forecast
+        const forecastRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${city}&units=metric&appid=${API_KEY}`);
+        const forecastData = await forecastRes.json();
+
+        let forecastHTML = "";
+        const days = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+
+        forecastData.list.forEach((item, index) => {
+          if (index % 8 === 0) {
+            const date = new Date(item.dt * 1000);
+            forecastHTML += `
+              <div class="p-4 ${dark ? 'dark-card' : 'bg-white/20'} rounded-lg text-center forecast-card">
+                <p class="font-bold">${days[date.getDay()]}</p>
+                <img src="https://openweathermap.org/img/wn/${item.weather[0].icon}.png" alt="">
+                <p>${Math.round(item.main.temp)}°C</p>
+              </div>`;
+          }
+        });
+
+        document.getElementById("forecast").innerHTML = forecastHTML;
+
+      } catch (err) {
+        console.error("Error fetching weather:", err);
+        alert("Failed to fetch weather data. Please try again.");
+      }
+    }
+  </script>
+
+</body>
+</html>
